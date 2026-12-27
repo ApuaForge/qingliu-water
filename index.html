@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>清流 · 水处理工程工具箱</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f7fa;color:#14354a;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header{background:white;border-bottom:1px solid #dee7ec}
+.bar,main{width:min(960px,92%);margin:auto}
+.bar,button,label,.row,.top{display:flex;align-items:center;justify-content:space-between}
+.bar{height:68px}
+.brand{display:flex;gap:10px;align-items:center;font-size:21px;font-weight:750}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.brand svg{width:36px;height:36px;background:#007b80;border-radius:11px;color:white;padding:5px}
+small,p,summary{color:#536d7c;font-size:14px}
+h1{margin:36px 0 20px;font-size:clamp(24px,4vw,32px)}
+nav,.panel{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}
+button{background:white;font:inherit;font-weight:600;cursor:pointer;color:inherit;border:1px solid #d5e1e8;border-radius:13px;justify-content:center;gap:10px;padding:16px 0}
+button:hover{border-color:#007b80}
+button[aria-pressed=true]{background:#dff6f2;color:#006865;border-color:#00817b}
+.panel{grid-template-columns:1.1fr 1fr;padding:30px;background:white;border:1px solid #dfe8ed;border-radius:20px;margin:22px 0 16px;gap:36px;box-shadow:0 8px 25px #18415507}
+h2{font-size:19px;margin:0}
+#reset{color:#007673;border:0;font-size:14px;padding:6px}
+.field{margin-top:17px;font-size:15px;font-weight:550}
+label{border:1px solid #cbdbe3;border-radius:10px;padding:10px 14px;margin-top:6px;color:#486574;font-weight:400;white-space:nowrap}
+label:focus-within{outline:2px solid #00857c}
+input{outline:none;border:0;min-width:0;width:100%;font:600 20px system-ui;color:#15374c;background:transparent}
+.result{background:linear-gradient(140deg,#103c55,#06575f);color:white;border-radius:15px;padding:26px;position:relative;overflow:hidden;isolation:isolate}
+.wave{position:absolute;bottom:0;left:0;width:100%;height:100px;z-index:-1;stroke:#4fd6bf55;stroke-width:1}
+#answer{padding-bottom:46px}
+strong{font-size:clamp(32px,5vw,48px);color:#79f5d6;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.row{padding:13px 0;border-top:1px solid #ffffff40;gap:10px;flex-wrap:wrap}
+.row b{overflow-wrap:anywhere}
+details{background:white;border-radius:12px;padding:14px 20px;border:1px solid #dfe8ed}
+summary{cursor:pointer;font-weight:600}
+footer{margin:18px 0 30px}
+@media(max-width:720px){
+.panel{grid-template-columns:1fr;gap:18px;padding:16px;margin:14px 0}
+nav{grid-template-columns:1fr 1fr;gap:8px}
+button{padding:10px 0;font-size:15px}
+h1{margin:18px 0 12px}
+.field{margin-top:10px}
+.result{padding:18px}
+#answer{padding-bottom:12px}
+.bar{height:56px}
+}
+</style>
+<header><div class="bar"><div class="brand"><svg viewBox="0 0 24 24"><path d="M12 2Q-3 20 12 22Q27 20 12 2M8 15q3-3 8 0"/></svg>清流</div><small>本机计算 · 参数不上传</small></div></header>
+<main>
+<h1>水处理工程工具箱</h1>
+<nav aria-label="计算工具"></nav>
+<section class="panel">
+<div><div class="top"><h2>计算参数</h2><button id="reset">恢复示例</button></div><div id="fields"></div><p id="hint"></p></div>
+<div class="result"><svg class="wave" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="answer" aria-live="polite"></div></div>
+</section>
+<details><summary>查看计算公式与假设</summary><p id="formula"></p></details>
+<footer><small>仅供工程估算。请核对现场数据和单位，结果不可直接用作设备设定值。</small></footer>
+</main>
+<script>
+const calculators=[
+{title:'管内流速',icon:'M4 5v14M20 5v14M4 7h16M4 17h16M8 12h8m-3-3 3 3-3 3',
+fields:[['体积流量','m³/h',50],['管道实际内径','mm',100]],
+hint:'请填写实际内径，公称直径 DN 与内径可能不同。',
+formula:'满管圆管截面积 A = π × (内径 ÷ 1000)² ÷ 4。平均流速 = 体积流量 ÷ 3600 ÷ A。',
+calc(q,d){const a=Math.PI*(d/1000)**2/4;return [['平均流速',q/3600/a,'m/s'],['截面积',a*10000,'cm²'],['每秒流量',q/3.6,'L/s']]}},
+{title:'加药量',icon:'M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8',
+fields:[['处理水量','m³/h',100],['有效成分投加量','mg/L',5],['投加液有效成分质量分数','%',10],['投加液密度','kg/L',1.1]],
+hint:'浓度和密度均按实际投加液填写。稀释后请使用稀释液参数。',
+formula:'有效成分用量 (g/h) = 水量 × 投加量。投加液流量 (L/h) = 有效成分用量 ÷ 1000 ÷ 质量分数小数值 ÷ 密度。日耗量按连续运行 24 小时估算。',
+calc(q,c,w,r){const g=q*c,l=g/1000/(w/100)/r;return [['投加液流量',l,'L/h'],['有效成分',g,'g/h'],['日耗液量',l*24,'L/d']]}},
+{title:'RO 水量',icon:'M2 12h9M11 3v18M14 3v18M14 7h8M14 17h8',
+fields:[['系统进水量','m³/h',100],['系统回收率','%',75]],
+hint:'按系统边界计算，不计冲洗、取样和其他排水。',
+formula:'产水量 = 进水量 × 回收率。浓水量 = 进水量 − 产水量。日产水量按连续运行 24 小时估算。',
+calc(q,r){const p=q*(r/100);return [['产水量',p,'m³/h'],['浓水量',q*((100-r)/100),'m³/h'],['日产水量',p*24,'m³/d']]}},
+{title:'水箱容积',icon:'M4 4v16h16V4M4 11q4-3 8 0t8 0M8 16h8',
+fields:[['水箱内长','m',4],['水箱内宽','m',3],['实际水深','m',2,true]],
+hint:'适用于平底矩形水箱。水深按当前液位填写。',
+formula:'水体积 = 内长 × 内宽 × 实际水深。未扣除内部构件占用体积。1 m³ = 1000 L。',
+calc(l,w,h){return [['当前水量',l*w*h,'m³'],['折合升数',l*w*h*1000,'L'],['底面积',l*w,'m²']]}}
+];
+const $=s=>document.querySelector(s);
+const defaults=t=>t.fields.map(f=>String(f[2]));
+const saved=calculators.map(defaults);
+let active=0;
+function format(n){
+ return n!==0&&(n<0.001||n>=1e9)?n.toExponential(4):Number(n.toPrecision(6)).toString()
+}
+function update(){
+ const tool=calculators[active],out=$('#answer');
+ const v=saved[active].map(Number);
+ for(const [i,[name,unit,,allowZero]] of tool.fields.entries()){
+ const x=v[i],ro=tool.title==='RO 水量'&&unit==='%';
+ if(!Number.isFinite(x)||x<0||(x===0&&(!allowZero||saved[active][i]===''))||(unit==='%'&&(x>100||(ro&&x===100)))){
+ out.textContent=name+'需'+(allowZero?'为非负数':ro?'大于 0 且小于 100%':unit==='%'?'大于 0 且不超过 100%':'为正数');return
+ }}
+ const rows=tool.calc(...v);
+ if(rows.some(([,n],i)=>!Number.isFinite(n)||(n===0 && !(v.includes(0)&&i<2)))){out.textContent='数值超出计算范围，请检查输入';return}
+ out.innerHTML=rows.map(([name,n,u],i)=>i?'<div class="row">'+name+'<b>'+format(n)+' '+u+'</b></div>':'<div>'+name+'</div><strong>'+format(n)+'</strong> '+u).join('')
+}
+function select(i){
+ active=i;
+ const t=calculators[i];
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ $('#hint').textContent=t.hint;
+ $('#formula').textContent=t.formula;
+ $('#fields').innerHTML=t.fields.map(([name,u])=>'<div class="field">'+name+'<label><input aria-label="'+name+' '+u+'" type="number" step="any" inputmode="decimal">'+u+'</label></div>').join('');
+ document.querySelectorAll('input').forEach((el,j)=>{
+ el.value=saved[i][j];el.oninput=()=>{saved[i][j]=el.value;update()}
+ });
+ update()
+}
+calculators.forEach((t,i)=>{
+ const b=document.createElement('button');
+ b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+t.icon+'"/></svg>'+t.title;
+ b.onclick=()=>select(i);$('nav').append(b)
+});
+$('.wave').innerHTML=Array.from({length:14},(_,i)=>'<path transform="translate(0 '+i*4+')" d="M-10 40 C120 -5 210 95 420 4"/>').join('');
+$('#reset').onclick=()=>{saved[active]=defaults(calculators[active]);select(active)};
+select(0)
+</script>
+</html>
